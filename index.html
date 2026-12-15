@@ -20,23 +20,29 @@
     line-height:1.5;min-height:100vh}
   button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   button:disabled{cursor:default}
-  .app{max-width:1420px;margin:0 auto;padding:10px 10px 24px}
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:14px;align-items:start}
-  .side-column{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .app{max-width:1500px;margin:0 auto;padding:8px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 362px;gap:12px;align-items:start}
+  .board-section{display:flex;align-items:center;justify-content:center;min-width:0}
+  .side-column{display:flex;flex-direction:column;gap:9px;min-width:0;
+    max-height:calc(100dvh - 16px);overflow-y:auto;padding-right:2px;scrollbar-width:thin}
   .card{background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);
-    box-shadow:var(--shadow-soft);padding:12px 14px}
+    box-shadow:var(--shadow-soft);padding:10px 12px;flex:none}
+  /* 対局中は相手選びを隠し、開始前は金まわりを隠して、大事な操作を一度に見せる */
+  body.playing #setupCard{display:none}
+  body:not(.playing) .gold-row,body:not(.playing) .gold-result,body:not(.playing) .btn-roll{display:none}
   .header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
-  h1{margin:0;font-size:clamp(1.2rem,2.5vw,1.5rem);font-weight:800;letter-spacing:.04em}
+  h1{margin:0;font-size:clamp(1.15rem,2.2vw,1.4rem);font-weight:800;letter-spacing:.04em}
   .btn-restart{background:#fff;border:2px solid var(--wood-frame);color:var(--ink-main);border-radius:999px;
-    padding:6px 12px;font-size:.84rem;font-weight:700;white-space:nowrap}
+    padding:5px 11px;font-size:.82rem;font-weight:700;white-space:nowrap}
   .btn-restart:hover{background:var(--accent-amber-soft)}
-  .section-label{font-weight:800;font-size:.95rem;margin:0 0 8px}
-  .section-hint{color:var(--ink-muted);font-size:.82rem;margin:6px 0 0}
+  .section-label{font-weight:800;font-size:.92rem;margin:0 0 6px}
+  .section-hint{color:var(--ink-muted);font-size:.8rem;margin:5px 0 0}
 
-  /* Board */
-  .board-wrap{position:relative;width:min(100%,calc(100dvh - 40px));max-width:860px;margin:0 auto;
+  /* Board: 画面の高さに収まる大きさまで */
+  .board-wrap{position:relative;width:min(100%,calc(100dvh - 16px));max-width:880px;margin:0 auto;
+    container-type:inline-size;
     background:linear-gradient(145deg,var(--wood-frame),var(--wood-frame-dark));
-    border-radius:18px;padding:clamp(8px,1.6vw,16px);box-shadow:0 8px 24px rgba(80,55,25,.18)}
+    border-radius:18px;padding:clamp(7px,1.4vw,14px);box-shadow:0 8px 24px rgba(80,55,25,.18)}
   .board{position:relative;width:100%;aspect-ratio:1/1;background:var(--wood-board);border-radius:8px;overflow:hidden}
   .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr)}
   .cell{border-right:1px solid var(--grid-line);border-bottom:1px solid var(--grid-line);position:relative}
@@ -49,17 +55,23 @@
   .cell .corner-dot{position:absolute;inset:18%;border-radius:50%;border:3px dashed rgba(120,80,30,.35)}
   .inner-label{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);color:rgba(110,75,35,.4);
     font-weight:800;letter-spacing:.35em;font-size:clamp(.8rem,2.4vw,1.2rem);pointer-events:none;white-space:nowrap}
-  .piece{position:absolute;width:10.2%;height:10.2%;margin-left:-5.1%;margin-top:-5.1%;z-index:5;
+  .piece{position:absolute;width:10.6%;height:10.6%;margin-left:-5.3%;margin-top:-5.3%;z-index:5;
     display:flex;align-items:center;justify-content:center;pointer-events:none;
     transition:left .25s ease,top .25s ease;will-change:left,top}
-  .piece .shape{width:88%;height:92%;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    clip-path:polygon(50% 0,92% 22%,82% 100%,18% 100%,8% 22%);
-    background:var(--piece-bg,#fff8e6);border:none;box-shadow:none;position:relative}
+  .piece .shape{width:94%;height:96%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    position:relative}
   .piece .shape::before{content:"";position:absolute;inset:0;background:var(--piece-edge,#d8ba7c);
-    clip-path:polygon(50% 0,92% 22%,82% 100%,18% 100%,8% 22%);z-index:-1;transform:scale(1.06)}
-  .piece .kanji{font-size:clamp(.95rem,3.2vw,1.7rem);font-weight:800;line-height:1;color:var(--piece-ink,#2c2117)}
-  .piece .pname{font-size:clamp(.42rem,1.1vw,.6rem);font-weight:700;line-height:1.1;color:var(--piece-ink,#2c2117);
-    max-width:96%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    clip-path:polygon(50% 0,92% 22%,82% 100%,18% 100%,8% 22%);z-index:0}
+  .piece .shape::after{content:"";position:absolute;inset:4% 6% 3%;background:var(--piece-bg,#fff8e6);
+    clip-path:polygon(50% 0,92% 22%,82% 100%,18% 100%,8% 22%);z-index:0}
+  .piece .kanji{position:relative;z-index:1;margin-top:24%;
+    font-size:1.4rem;font-size:clamp(.9rem,4.4cqw,2rem);font-weight:800;line-height:1;color:var(--piece-ink,#2c2117)}
+  /* 名前は駒の下に札のように出し、切れずに読めるようにする */
+  .piece .pname{position:absolute;z-index:2;left:50%;bottom:-3%;transform:translateX(-50%);
+    font-size:.68rem;font-size:clamp(.56rem,1.85cqw,.8rem);font-weight:800;line-height:1.25;letter-spacing:-.03em;
+    color:var(--piece-ink,#2c2117);background:rgba(255,253,247,.94);
+    border:1.5px solid var(--piece-edge,#d8ba7c);border-radius:999px;padding:0 5px;
+    white-space:nowrap;box-shadow:0 1px 3px rgba(80,55,25,.25)}
   .piece.active .shape{animation:pieceBounce .55s ease-in-out infinite alternate}
   @keyframes pieceBounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-7%) scale(1.07)}}
   .fx-layer{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden}
@@ -84,20 +96,20 @@
   .result-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 
   /* Setup / opponents */
-  .opponent-grid{display:flex;flex-wrap:wrap;gap:8px;max-height:168px;overflow-y:auto;padding:2px}
-  .opponent-btn{border:2px solid var(--border-soft);background:#fff;border-radius:999px;padding:8px 14px;
-    font-size:.95rem;font-weight:800;color:var(--ink-main);display:inline-flex;align-items:center;gap:7px}
+  .opponent-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:128px;overflow-y:auto;padding:2px}
+  .opponent-btn{border:2px solid var(--border-soft);background:#fff;border-radius:999px;padding:6px 11px;
+    font-size:.9rem;font-weight:800;color:var(--ink-main);display:inline-flex;align-items:center;gap:6px}
   .opponent-btn .chip{width:14px;height:14px;border-radius:50%;background:#ddd;border:2px solid #fff;
     box-shadow:0 0 0 1px rgba(0,0,0,.15);display:none}
   .opponent-btn.selected{border-color:var(--sel-color,#d98218);background:var(--sel-soft,#fff2d6)}
   .opponent-btn.selected .chip{display:inline-block;background:var(--sel-color,#d98218)}
   .opponent-btn:disabled{opacity:.55}
-  .toggle-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .toggle-btn{border:2px solid var(--border-soft);background:#fff;border-radius:999px;padding:7px 13px;
+  .toggle-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+  .toggle-btn{border:2px solid var(--border-soft);background:#fff;border-radius:999px;padding:6px 11px;
     font-size:.88rem;font-weight:800;color:var(--ink-main)}
   .toggle-btn.selected{border-color:var(--accent-amber);background:var(--accent-amber-soft)}
   .toggle-btn:disabled{opacity:.55}
-  .btn-start{width:100%;margin-top:12px;border:none;border-radius:999px;padding:14px;font-size:1.15rem;font-weight:800;
+  .btn-start{width:100%;margin-top:9px;border:none;border-radius:999px;padding:11px;font-size:1.08rem;font-weight:800;
     background:var(--accent-green);color:#fff;box-shadow:0 6px 16px rgba(44,143,102,.35)}
   .btn-start:disabled{background:#c9c2b2;box-shadow:none}
   .btn-primary{border:none;border-radius:999px;padding:11px 18px;font-size:1rem;font-weight:800;
@@ -106,43 +118,43 @@
     font-weight:800;background:#fff;color:var(--ink-main)}
 
   /* Turn banner + gold */
-  .turn-banner{border-radius:var(--radius-md);padding:10px 12px;font-weight:800;font-size:1.02rem;
-    background:var(--accent-green-soft);border:2px solid var(--accent-green);text-align:center;min-height:3.2em;
+  .turn-banner{border-radius:var(--radius-md);padding:8px 10px;font-weight:800;font-size:1rem;
+    background:var(--accent-green-soft);border:2px solid var(--accent-green);text-align:center;min-height:2.7em;
     display:flex;align-items:center;justify-content:center}
   .turn-banner.cpu{background:var(--accent-amber-soft);border-color:var(--accent-amber)}
   .turn-banner.setup{background:var(--bg-soft);border-color:var(--border-soft)}
   .thinking-dots::after{content:"";animation:dots 1.1s steps(4) infinite}
   @keyframes dots{0%{content:""}25%{content:"・"}50%{content:"・・"}75%{content:"・・・"}}
-  .gold-row{display:flex;gap:10px;justify-content:center;align-items:flex-end;min-height:86px;padding:6px 0 2px}
-  .gold-slot{display:flex;flex-direction:column;align-items:center;gap:4px;width:62px}
-  .gold{width:52px;height:58px;display:flex;align-items:center;justify-content:center;
+  .gold-row{display:flex;gap:9px;justify-content:center;align-items:flex-end;min-height:74px;padding:4px 0 1px}
+  .gold-slot{display:flex;flex-direction:column;align-items:center;gap:3px;width:56px}
+  .gold{width:46px;height:52px;display:flex;align-items:center;justify-content:center;
     clip-path:polygon(50% 0,92% 22%,82% 100%,18% 100%,8% 22%);
     background:linear-gradient(160deg,#ffe9a8,#f5cf6b);color:#7a5200;font-size:1.35rem;font-weight:800;
     box-shadow:inset 0 0 0 2px rgba(160,110,20,.35)}
   .gold.back{background:linear-gradient(160deg,#d8b98a,#b98d54);color:#5d3f14;font-size:1rem}
-  .gold.side{width:20px;height:58px;font-size:.8rem;writing-mode:vertical-rl;
+  .gold.side{width:19px;height:52px;font-size:.8rem;writing-mode:vertical-rl;
     clip-path:polygon(50% 0,100% 12%,88% 100%,12% 100%,0 12%)}
-  .gold.vertical{width:16px;height:64px;font-size:.75rem;writing-mode:vertical-rl;
+  .gold.vertical{width:15px;height:58px;font-size:.75rem;writing-mode:vertical-rl;
     clip-path:polygon(50% 0,100% 10%,85% 100%,15% 100%,0 10%)}
   .gold.upside{transform:rotate(180deg)}
   .gold.rolling{animation:goldRoll .16s linear infinite}
   @keyframes goldRoll{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(24deg) translateY(-9px)}
     50%{transform:rotate(0) translateY(0)}75%{transform:rotate(-24deg) translateY(-9px)}100%{transform:rotate(0) translateY(0)}}
   .gold-label{font-size:.72rem;font-weight:700;color:var(--ink-muted);text-align:center;line-height:1.25}
-  .gold-result{text-align:center;font-weight:800;min-height:1.6em;margin:4px 0 0}
-  .btn-roll{width:100%;margin-top:10px;border:none;border-radius:999px;padding:14px;font-size:1.15rem;font-weight:800;
+  .gold-result{text-align:center;font-weight:800;min-height:1.45em;margin:3px 0 0;font-size:.94rem}
+  .btn-roll{width:100%;margin-top:8px;border:none;border-radius:999px;padding:11px;font-size:1.1rem;font-weight:800;
     background:var(--accent-amber);color:#fff;box-shadow:0 6px 16px rgba(217,130,24,.35)}
   .btn-roll:disabled{background:#c9c2b2;box-shadow:none}
 
   /* Player list */
-  .player-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
-  .player-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;background:var(--bg-soft);
+  .player-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+  .player-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:12px;background:var(--bg-soft);
     border:2px solid transparent}
   .player-row.current{border-color:var(--row-color,#d98218);background:#fff}
   .player-row .chip{width:16px;height:16px;border-radius:50%;background:var(--row-color,#999);flex:none;
     box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.12)}
   .player-row .who{font-weight:800;white-space:nowrap}
-  .player-row .rank{font-size:1.25rem;font-weight:800}
+  .player-row .rank{font-size:1.15rem;font-weight:800}
   .player-row .detail{margin-left:auto;text-align:right;color:var(--ink-muted);font-size:.8rem;font-weight:700}
 
   /* Rules */
@@ -155,11 +167,24 @@
   .rules-list{margin:0;padding-left:1.25em}
   .rules-list li{margin-bottom:7px}
   @media (min-width:880px){
-    .rules-body{max-height:46dvh;overflow-y:auto;padding-right:4px}
+    .layout{height:calc(100dvh - 16px)}
+    .rules-body{max-height:38dvh;overflow-y:auto;padding-right:4px}
   }
   @media (max-width:879px){
-    .layout{grid-template-columns:minmax(0,1fr)}
-    .board-wrap{width:min(100%,calc(100dvh - 24px))}
+    .app{padding:6px}
+    .layout{display:flex;flex-direction:column;gap:8px}
+    .side-column{display:contents}
+    .header{order:0}
+    #setupCard{order:1}
+    .board-section{order:2}
+    .turn-card{order:3}
+    .players-card{order:4}
+    .rules-card{order:5}
+    /* 狭い画面でも盤＋案内＋金をふるボタンが一度に見える大きさに */
+    .board-wrap{width:min(100%,56dvh,540px)}
+    .gold-row{min-height:66px}
+    .gold{width:42px;height:48px}
+    .opponent-grid{max-height:112px}
   }
   @media (prefers-reduced-motion:reduce){
     .piece{transition:none}
@@ -170,7 +195,7 @@
 <body>
 <div class="app">
   <main class="layout">
-    <section aria-label="盤面">
+    <section class="board-section" aria-label="盤面">
       <div class="board-wrap">
         <div class="board" id="board">
           <div class="cells" id="cells"></div>
@@ -201,7 +226,7 @@
       <section class="card" id="setupCard" aria-label="相手選び">
         <p class="section-label">あいてを えらんでね（1〜3人）</p>
         <div class="opponent-grid" id="opponentGrid"></div>
-        <p class="section-label" style="margin-top:14px">ながさ</p>
+        <p class="section-label" style="margin-top:10px">ながさ</p>
         <div class="toggle-row" id="lengthRow">
           <button class="toggle-btn selected" id="btnNormal" type="button">ふつう（王まで）</button>
           <button class="toggle-btn" id="btnShort" type="button">みじかい（銀まで）</button>
@@ -210,14 +235,14 @@
         <p class="section-hint" id="setupHint">あいてを1人以上えらぶと、スタートできるよ。</p>
       </section>
 
-      <section class="card" aria-label="手番と金">
+      <section class="card turn-card" aria-label="手番と金">
         <div class="turn-banner setup" id="turnBanner">あいてを えらんで、スタートしてね。</div>
         <div class="gold-row" id="goldRow" aria-label="金将4枚"></div>
         <p class="gold-result" id="goldResult"></p>
         <button class="btn-roll" id="btnRoll" type="button" disabled>金をふる</button>
       </section>
 
-      <section class="card" aria-label="みんなの駒">
+      <section class="card players-card" aria-label="みんなの駒">
         <p class="section-label">みんなの こま</p>
         <ul class="player-list" id="playerList"></ul>
       </section>
@@ -648,6 +673,7 @@ function startGame() {
   fxLayer.innerHTML = "";
   resultOverlay.hidden = true;
   game = { players: players, current: 0, over: false, busy: false, gen: generation, started: true };
+  document.body.classList.add("playing");
   renderGold(null, false);
   goldResult.textContent = "";
   renderPieces(players, 0);
@@ -659,6 +685,7 @@ function startGame() {
 function backToSetup() {
   generation += 1;
   game = null;
+  document.body.classList.remove("playing");
   resultOverlay.hidden = true;
   renderGold(null, false);
   goldResult.textContent = "";
