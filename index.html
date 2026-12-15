@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>まわり将棋</title>
+<style>
+  :root{
+    --bg-page:#faf5e8; --bg-card:#fffdf7; --bg-soft:#f3ead4; --border-soft:#e2d3b0;
+    --wood-frame:#c89b5b; --wood-frame-dark:#9b7037; --wood-board:#f2d9a2; --wood-board-alt:#edd093;
+    --grid-line:#9a6e3a; --ink-main:#3a2b1c; --ink-muted:#6f5c47;
+    --accent-green:#2c8f66; --accent-green-soft:#dff4ea;
+    --accent-amber:#d98218; --accent-amber-soft:#fff2d6;
+    --accent-red:#c93b32; --accent-red-soft:#fde8e6;
+    --radius-lg:16px; --radius-md:12px; --shadow-soft:0 4px 14px rgba(80,55,25,.09);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg-page);color:var(--ink-main);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,-apple-system,sans-serif;
+    line-height:1.5;min-height:100vh}
+  button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+  button:disabled{cursor:default}
+  .app{max-width:1420px;margin:0 auto;padding:10px 10px 24px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:14px;align-items:start}
+  .side-column{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .card{background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-soft);padding:12px 14px}
+  .header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
+  h1{margin:0;font-size:clamp(1.2rem,2.5vw,1.5rem);font-weight:800;letter-spacing:.04em}
+  .btn-restart{background:#fff;border:2px solid var(--wood-frame);color:var(--ink-main);border-radius:999px;
+    padding:6px 12px;font-size:.84rem;font-weight:700;white-space:nowrap}
+  .btn-restart:hover{background:var(--accent-amber-soft)}
+  .section-label{font-weight:800;font-size:.95rem;margin:0 0 8px}
+  .section-hint{color:var(--ink-muted);font-size:.82rem;margin:6px 0 0}
+
+  /* Board */
+  .board-wrap{position:relative;width:min(100%,calc(100dvh - 40px));max-width:860px;margin:0 auto;
+    background:linear-gradient(145deg,var(--wood-frame),var(--wood-frame-dark));
+    border-radius:18px;padding:clamp(8px,1.6vw,16px);box-shadow:0 8px 24px rgba(80,55,25,.18)}
+  .board{position:relative;width:100%;aspect-ratio:1/1;background:var(--wood-board);border-radius:8px;overflow:hidden}
+  .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr)}
+  .cell{border-right:1px solid var(--grid-line);border-bottom:1px solid var(--grid-line);position:relative}
+  .cell:nth-child(9n){border-right:none}
+  .cell.inner{background:rgba(190,150,90,.28)}
+  .cell.path{background:var(--wood-board)}
+  .cell.path.alt{background:var(--wood-board-alt)}
+  .cell.center{background:#ffe9a8;display:flex;align-items:center;justify-content:center}
+  .cell.center span{font-size:clamp(1rem,3vw,1.6rem);font-weight:800;color:#b07d10}
+  .cell .corner-dot{position:absolute;inset:18%;border-radius:50%;border:3px dashed rgba(120,80,30,.35)}
+  .inner-label{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);color:rgba(110,75,35,.4);
+    font-weight:800;letter-spacing:.35em;font-size:clamp(.8rem,2.4vw,1.2rem);pointer-events:none;white-space:nowrap}
+  .piece{position:absolute;width:10.2%;height:10.2%;margin-left:-5.1%;margin-top:-5.1%;z-index:5;
+    display:flex;align-items:center;justify-content:center;pointer-events:none;
+    transition:left .25s ease,top .25s ease;will-change:left,top}
+  .piece .shape{width:88%;height:92%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    clip-path:polygon(50% 0,92% 22%,82% 100%,18% 100%,8% 22%);
+    background:var(--piece-bg,#fff8e6);border:none;box-shadow:none;position:relative}
+  .piece .shape::before{content:"";position:absolute;inset:0;background:var(--piece-edge,#d8ba7c);
+    clip-path:polygon(50% 0,92% 22%,82% 100%,18% 100%,8% 22%);z-index:-1;transform:scale(1.06)}
+  .piece .kanji{font-size:clamp(.95rem,3.2vw,1.7rem);font-weight:800;line-height:1;color:var(--piece-ink,#2c2117)}
+  .piece .pname{font-size:clamp(.42rem,1.1vw,.6rem);font-weight:700;line-height:1.1;color:var(--piece-ink,#2c2117);
+    max-width:96%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .piece.active .shape{animation:pieceBounce .55s ease-in-out infinite alternate}
+  @keyframes pieceBounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-7%) scale(1.07)}}
+  .fx-layer{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+  .fx-pop{position:absolute;transform:translate(-50%,-50%);font-weight:800;color:#d98218;
+    text-shadow:0 2px 0 #fff,0 0 12px rgba(255,200,60,.8);font-size:clamp(1rem,3.4vw,1.8rem);
+    animation:fxPop 1.15s ease-out forwards;white-space:nowrap}
+  @keyframes fxPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}
+    25%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}
+    100%{opacity:0;transform:translate(-50%,-130%) scale(1)}}
+  .fx-particle{position:absolute;width:9px;height:9px;border-radius:2px;pointer-events:none;
+    animation:fxFly 1s ease-out forwards}
+  @keyframes fxFly{0%{opacity:1;transform:translate(0,0) rotate(0)}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(320deg)}}
+  .result-overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    background:rgba(58,43,28,.45);border-radius:8px;padding:16px}
+  .result-overlay[hidden]{display:none}
+  .result-box{background:var(--bg-card);border-radius:var(--radius-lg);padding:20px 22px;max-width:420px;width:100%;
+    text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+  .result-box h2{margin:0 0 6px;font-size:1.5rem}
+  .ranking{list-style:none;margin:12px 0;padding:0;text-align:left}
+  .ranking li{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:var(--bg-soft);margin-bottom:6px;font-weight:700}
+  .result-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+
+  /* Setup / opponents */
+  .opponent-grid{display:flex;flex-wrap:wrap;gap:8px;max-height:168px;overflow-y:auto;padding:2px}
+  .opponent-btn{border:2px solid var(--border-soft);background:#fff;border-radius:999px;padding:8px 14px;
+    font-size:.95rem;font-weight:800;color:var(--ink-main);display:inline-flex;align-items:center;gap:7px}
+  .opponent-btn .chip{width:14px;height:14px;border-radius:50%;background:#ddd;border:2px solid #fff;
+    box-shadow:0 0 0 1px rgba(0,0,0,.15);display:none}
+  .opponent-btn.selected{border-color:var(--sel-color,#d98218);background:var(--sel-soft,#fff2d6)}
+  .opponent-btn.selected .chip{display:inline-block;background:var(--sel-color,#d98218)}
+  .opponent-btn:disabled{opacity:.55}
+  .toggle-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .toggle-btn{border:2px solid var(--border-soft);background:#fff;border-radius:999px;padding:7px 13px;
+    font-size:.88rem;font-weight:800;color:var(--ink-main)}
+  .toggle-btn.selected{border-color:var(--accent-amber);background:var(--accent-amber-soft)}
+  .toggle-btn:disabled{opacity:.55}
+  .btn-start{width:100%;margin-top:12px;border:none;border-radius:999px;padding:14px;font-size:1.15rem;font-weight:800;
+    background:var(--accent-green);color:#fff;box-shadow:0 6px 16px rgba(44,143,102,.35)}
+  .btn-start:disabled{background:#c9c2b2;box-shadow:none}
+  .btn-primary{border:none;border-radius:999px;padding:11px 18px;font-size:1rem;font-weight:800;
+    background:var(--accent-green);color:#fff}
+  .btn-secondary{border:2px solid var(--wood-frame);border-radius:999px;padding:10px 16px;font-size:.95rem;
+    font-weight:800;background:#fff;color:var(--ink-main)}
+
+  /* Turn banner + gold */
+  .turn-banner{border-radius:var(--radius-md);padding:10px 12px;font-weight:800;font-size:1.02rem;
+    background:var(--accent-green-soft);border:2px solid var(--accent-green);text-align:center;min-height:3.2em;
+    display:flex;align-items:center;justify-content:center}
+  .turn-banner.cpu{background:var(--accent-amber-soft);border-color:var(--accent-amber)}
+  .turn-banner.setup{background:var(--bg-soft);border-color:var(--border-soft)}
+  .thinking-dots::after{content:"";animation:dots 1.1s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"・"}50%{content:"・・"}75%{content:"・・・"}}
+  .gold-row{display:flex;gap:10px;justify-content:center;align-items:flex-end;min-height:86px;padding:6px 0 2px}
+  .gold-slot{display:flex;flex-direction:column;align-items:center;gap:4px;width:62px}
+  .gold{width:52px;height:58px;display:flex;align-items:center;justify-content:center;
+    clip-path:polygon(50% 0,92% 22%,82% 100%,18% 100%,8% 22%);
+    background:linear-gradient(160deg,#ffe9a8,#f5cf6b);color:#7a5200;font-size:1.35rem;font-weight:800;
+    box-shadow:inset 0 0 0 2px rgba(160,110,20,.35)}
+  .gold.back{background:linear-gradient(160deg,#d8b98a,#b98d54);color:#5d3f14;font-size:1rem}
+  .gold.side{width:20px;height:58px;font-size:.8rem;writing-mode:vertical-rl;
+    clip-path:polygon(50% 0,100% 12%,88% 100%,12% 100%,0 12%)}
+  .gold.vertical{width:16px;height:64px;font-size:.75rem;writing-mode:vertical-rl;
+    clip-path:polygon(50% 0,100% 10%,85% 100%,15% 100%,0 10%)}
+  .gold.upside{transform:rotate(180deg)}
+  .gold.rolling{animation:goldRoll .16s linear infinite}
+  @keyframes goldRoll{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(24deg) translateY(-9px)}
+    50%{transform:rotate(0) translateY(0)}75%{transform:rotate(-24deg) translateY(-9px)}100%{transform:rotate(0) translateY(0)}}
+  .gold-label{font-size:.72rem;font-weight:700;color:var(--ink-muted);text-align:center;line-height:1.25}
+  .gold-result{text-align:center;font-weight:800;min-height:1.6em;margin:4px 0 0}
+  .btn-roll{width:100%;margin-top:10px;border:none;border-radius:999px;padding:14px;font-size:1.15rem;font-weight:800;
+    background:var(--accent-amber);color:#fff;box-shadow:0 6px 16px rgba(217,130,24,.35)}
+  .btn-roll:disabled{background:#c9c2b2;box-shadow:none}
+
+  /* Player list */
+  .player-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .player-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;background:var(--bg-soft);
+    border:2px solid transparent}
+  .player-row.current{border-color:var(--row-color,#d98218);background:#fff}
+  .player-row .chip{width:16px;height:16px;border-radius:50%;background:var(--row-color,#999);flex:none;
+    box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.12)}
+  .player-row .who{font-weight:800;white-space:nowrap}
+  .player-row .rank{font-size:1.25rem;font-weight:800}
+  .player-row .detail{margin-left:auto;text-align:right;color:var(--ink-muted);font-size:.8rem;font-weight:700}
+
+  /* Rules */
+  .rules-heading{margin:0}
+  .rules-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;
+    border:none;padding:2px 0;font-size:1rem;font-weight:800;color:var(--ink-main);text-align:left}
+  .rules-state{font-size:.8rem;color:var(--ink-muted);font-weight:700}
+  .rules-body{margin-top:8px}
+  .rules-body[hidden]{display:none}
+  .rules-list{margin:0;padding-left:1.25em}
+  .rules-list li{margin-bottom:7px}
+  @media (min-width:880px){
+    .rules-body{max-height:46dvh;overflow-y:auto;padding-right:4px}
+  }
+  @media (max-width:879px){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    .board-wrap{width:min(100%,calc(100dvh - 24px))}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .piece{transition:none}
+    .piece.active .shape,.gold.rolling{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="layout">
+    <section aria-label="盤面">
+      <div class="board-wrap">
+        <div class="board" id="board">
+          <div class="cells" id="cells"></div>
+          <div class="inner-label">まわり将棋</div>
+          <div id="pieces"></div>
+          <div class="fx-layer" id="fxLayer"></div>
+          <div class="result-overlay" id="resultOverlay" hidden>
+            <div class="result-box">
+              <h2 id="resultTitle">あがり！</h2>
+              <p id="resultText"></p>
+              <ol class="ranking" id="rankingList"></ol>
+              <div class="result-actions">
+                <button class="btn-primary" id="btnRematch" type="button">もう1回（同じ相手）</button>
+                <button class="btn-secondary" id="btnReselect" type="button">相手を選び直す</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-column">
+      <section class="card header" aria-label="タイトル">
+        <h1>まわり将棋</h1>
+        <button class="btn-restart" id="btnRestart" type="button">最初からやり直す</button>
+      </section>
+
+      <section class="card" id="setupCard" aria-label="相手選び">
+        <p class="section-label">あいてを えらんでね（1〜3人）</p>
+        <div class="opponent-grid" id="opponentGrid"></div>
+        <p class="section-label" style="margin-top:14px">ながさ</p>
+        <div class="toggle-row" id="lengthRow">
+          <button class="toggle-btn selected" id="btnNormal" type="button">ふつう（王まで）</button>
+          <button class="toggle-btn" id="btnShort" type="button">みじかい（銀まで）</button>
+        </div>
+        <button class="btn-start" id="btnStart" type="button" disabled>スタート</button>
+        <p class="section-hint" id="setupHint">あいてを1人以上えらぶと、スタートできるよ。</p>
+      </section>
+
+      <section class="card" aria-label="手番と金">
+        <div class="turn-banner setup" id="turnBanner">あいてを えらんで、スタートしてね。</div>
+        <div class="gold-row" id="goldRow" aria-label="金将4枚"></div>
+        <p class="gold-result" id="goldResult"></p>
+        <button class="btn-roll" id="btnRoll" type="button" disabled>金をふる</button>
+      </section>
+
+      <section class="card" aria-label="みんなの駒">
+        <p class="section-label">みんなの こま</p>
+        <ul class="player-list" id="playerList"></ul>
+      </section>
+
+      <section class="card rules-card" aria-label="あそびかた">
+        <h2 class="rules-heading">
+          <button class="rules-toggle" id="rulesToggleBtn" type="button" aria-expanded="false" aria-controls="rulesBody">
+            <span><span id="rulesArrow" aria-hidden="true">▶</span> あそびかた（ルール）</span>
+            <span class="rules-state" id="rulesState">ひらく</span>
+          </button>
+        </h2>
+        <div class="rules-body" id="rulesBody" hidden>
+          <ul class="rules-list">
+            <li><strong>あいて選び：</strong>あいてを1〜3人えらんでスタート。あなたと合わせて2〜4人で遊びます。</li>
+            <li><strong>進み方：</strong>自分の番に金将を4枚ふります。出た数だけ、盤の外側を反時計回りに進みます。</li>
+            <li><strong>金の数え方：</strong>表1枚で1マス、裏は0マス。横に立ったら5マス、縦に立ったら10マス、逆さに立ったら100マス。4枚とも裏なら20マス！</li>
+            <li><strong>もう1回：</strong>裏が1枚もなければ、進んだあともう1回ふれます。</li>
+            <li><strong>おちる・かさなる：</strong>金が盤から落ちたり、重なったりしたら、その回は進めません。</li>
+            <li><strong>出世：</strong>自分の隅（スタートの角）を通るたびに、歩→香→桂→銀→角→飛→王と出世します。「みじかい」では銀までです。</li>
+            <li><strong>上がり：</strong>いちばん上の駒でもう1周して自分の隅に来たら、ななめにまん中（5五）をめざします。まん中にぴったり止まったら上がり！通りこしたら、その分もどります。</li>
+            <li><strong>同じマス：</strong>ほかの駒と同じマスに止まっても、何も起きません。</li>
+          </ul>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+<script>
+"use strict";
+// === LOGIC START (DOMに依存しない純粋ロジック。テスト用に切り出せる) ===
+// 外側32マスを反時計回りにたどる経路。右下の隅から上へ。
+var PATH = (function () {
+  var p = [];
+  var r, c;
+  for (r = 8; r >= 0; r--) p.push([r, 8]);       // 右の辺を上へ (8,8)..(0,8)
+  for (c = 7; c >= 0; c--) p.push([0, c]);       // 上の辺を左へ
+  for (r = 1; r <= 8; r++) p.push([r, 0]);       // 左の辺を下へ
+  for (c = 1; c <= 7; c++) p.push([8, c]);       // 下の辺を右へ
+  return p; // 32マス
+})();
+var CORNERS = { rightBottom: 0, rightTop: 8, leftTop: 16, leftBottom: 24 };
+// 人数ごとのスタート隅（PATH上の位置）。先頭が「あなた」。
+var START_CORNERS = {
+  2: [CORNERS.rightBottom, CORNERS.leftTop],
+  3: [CORNERS.rightBottom, CORNERS.rightTop, CORNERS.leftTop],
+  4: [CORNERS.rightBottom, CORNERS.rightTop, CORNERS.leftTop, CORNERS.leftBottom]
+};
+var RANKS_NORMAL = ["歩", "香", "桂", "銀", "角", "飛", "王"];
+var RANKS_SHORT = ["歩", "香", "桂", "銀"];
+var TEACHER_NAMES = ["たち先生", "みさき先生", "えりこ先生", "ところ先生", "アディル先生",
+  "ヤドン", "ホゲータ", "ゲンガー", "ピカチュー"];
+// 駒の色（あなた＝赤、相手は選んだ順に青・緑・だいだい）
+var PLAYER_COLORS = [
+  { name: "あか", main: "#c93b32", soft: "#fde8e6", bg: "#fff1ee", edge: "#e29b8e", ink: "#a52a24" },
+  { name: "あお", main: "#2b6cb0", soft: "#e3eefb", bg: "#eef5fd", edge: "#8fb6dd", ink: "#1d4e7e" },
+  { name: "みどり", main: "#2c8f66", soft: "#dff4ea", bg: "#edf8f2", edge: "#8fcbb2", ink: "#1c6247" },
+  { name: "だいだい", main: "#d98218", soft: "#fff2d6", bg: "#fff6e3", edge: "#efbe7d", ink: "#9c5a0c" }
+];
+
+// 金1枚の出方: face=表, back=裏, side=横立ち, vertical=縦立ち, upside=逆さ立ち
+function coinPoints(coin) {
+  if (coin === "face") return 1;
+  if (coin === "side") return 5;
+  if (coin === "vertical") return 10;
+  if (coin === "upside") return 100;
+  return 0; // back
+}
+// 金4枚の点数と、もう1回ふれるかどうか
+function scoreRoll(coins) {
+  var backs = coins.filter(function (c) { return c === "back"; }).length;
+  if (backs === 4) return { points: 20, extra: false, allBack: true };
+  var points = coins.reduce(function (sum, c) { return sum + coinPoints(c); }, 0);
+  return { points: points, extra: backs === 0, allBack: false };
+}
+// 金をふる。rng は 0以上1未満を返す関数。
+// 戻り値: {kind:"normal", coins:[...], points, extra, allBack}
+//         {kind:"fall"|"overlap", coins:null, points:0, extra:false}
+function rollGold(rng) {
+  var roll = rng();
+  if (roll < 0.03) return { kind: "fall", coins: null, points: 0, extra: false, allBack: false };
+  if (roll < 0.07) return { kind: "overlap", coins: null, points: 0, extra: false, allBack: false };
+  var coins = [];
+  for (var i = 0; i < 4; i++) {
+    var v = rng();
+    if (v < 0.47) coins.push("face");
+    else if (v < 0.94) coins.push("back");
+    else if (v < 0.985) coins.push("side");
+    else if (v < 0.998) coins.push("vertical");
+    else coins.push("upside");
+  }
+  var s = scoreRoll(coins);
+  return { kind: "normal", coins: coins, points: s.points, extra: s.extra, allBack: s.allBack };
+}
+
+function createPlayerState(startIdx) {
+  return {
+    startIdx: startIdx,   // PATH上のスタート位置（自分の隅）
+    distance: 0,          // 外側を進んだ合計マス数
+    rankIdx: 0,           // 出世の段
+    inDiag: false,        // まん中へななめに進む段階か
+    diagPos: 0,           // 隅=0 〜 まん中=4
+    diagDir: 1,           // ななめの向き（+1:まん中へ / -1:隅へ）
+    finished: false
+  };
+}
+// 状態がいるマス [行, 列]
+function cellFor(state) {
+  if (state.inDiag && state.diagPos > 0) {
+    var corner = PATH[state.startIdx];
+    var k = state.diagPos;
+    return [corner[0] + (4 - corner[0]) / 4 * k, corner[1] + (4 - corner[1]) / 4 * k];
+  }
+  return PATH[(state.startIdx + state.distance) % 32];
+}
+// steps マス進める。state は書き換えず、新しい状態と1マスごとの経路・出来事を返す。
+// events: {type:"promote", step, rankIdx} / {type:"enterDiag", step} / {type:"win", step}
+function advanceState(state, steps, ranks) {
+  var s = {
+    startIdx: state.startIdx, distance: state.distance, rankIdx: state.rankIdx,
+    inDiag: state.inDiag, diagPos: state.diagPos, diagDir: state.diagDir,
+    finished: state.finished
+  };
+  var cells = [];
+  var events = [];
+  var diagStartDistance = ranks.length * 32; // この距離で隅に戻り、ななめ段階へ
+  for (var step = 1; step <= steps; step++) {
+    if (!s.inDiag) {
+      s.distance += 1;
+      if (s.distance % 32 === 0) {
+        if (s.distance < diagStartDistance) {
+          s.rankIdx = s.distance / 32;
+          events.push({ type: "promote", step: step, rankIdx: s.rankIdx });
+        } else if (s.distance === diagStartDistance) {
+          s.inDiag = true;
+          s.diagPos = 0;
+          s.diagDir = 1;
+          events.push({ type: "enterDiag", step: step });
+        }
+      }
+    } else {
+      s.diagPos += s.diagDir;
+      if (s.diagPos >= 4) { s.diagPos = 4; s.diagDir = -1; }
+      else if (s.diagPos <= 0) { s.diagPos = 0; s.diagDir = 1; }
+    }
+    cells.push(cellFor(s));
+    if (s.inDiag && s.diagPos === 4 && step === steps) {
+      s.finished = true;
+      events.push({ type: "win", step: step });
+    }
+  }
+  return { state: s, cells: cells, events: events };
+}
+// 順位付け用の進み具合（大きいほど先に進んでいる）
+function progressOf(state, ranks) {
+  var outer = Math.min(state.distance, ranks.length * 32);
+  return outer + (state.inDiag ? state.diagPos : 0);
+}
+// === LOGIC END ===
+
+// ---------- ここから画面まわり ----------
+var $ = function (id) { return document.getElementById(id); };
+var cellsEl = $("cells"), piecesEl = $("pieces"), fxLayer = $("fxLayer");
+var turnBanner = $("turnBanner"), goldRow = $("goldRow"), goldResult = $("goldResult");
+var btnRoll = $("btnRoll"), btnStart = $("btnStart"), setupHint = $("setupHint");
+var playerListEl = $("playerList"), opponentGrid = $("opponentGrid");
+var resultOverlay = $("resultOverlay");
+
+var selectedTeachers = []; // 選んだ順の先生名（最大3人）
+var shortMode = false;
+var game = null; // {players, current, over, busy, gen, started}
+var generation = 0;
+
+function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+function ranks() { return shortMode ? RANKS_SHORT : RANKS_NORMAL; }
+
+// 盤のマスを作る
+(function buildCells() {
+  var pathSet = {};
+  PATH.forEach(function (rc, i) { pathSet[rc[0] + "," + rc[1]] = i; });
+  for (var r = 0; r < 9; r++) {
+    for (var c = 0; c < 9; c++) {
+      var div = document.createElement("div");
+      var key = r + "," + c;
+      if (r === 4 && c === 4) {
+        div.className = "cell center";
+        div.innerHTML = "<span>五</span>";
+      } else if (key in pathSet) {
+        div.className = "cell path" + ((r + c) % 2 ? " alt" : "");
+        var idx = pathSet[key];
+        if (idx === 0 || idx === 8 || idx === 16 || idx === 24) {
+          div.innerHTML = '<span class="corner-dot"></span>';
+        }
+      } else {
+        div.className = "cell inner";
+      }
+      cellsEl.appendChild(div);
+    }
+  }
+})();
+
+// 相手選びボタン
+var opponentButtons = {};
+TEACHER_NAMES.forEach(function (name) {
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "opponent-btn";
+  btn.setAttribute("aria-pressed", "false");
+  btn.innerHTML = '<span class="chip"></span><span></span>';
+  btn.lastChild.textContent = name;
+  btn.addEventListener("click", function () { toggleTeacher(name); });
+  opponentGrid.appendChild(btn);
+  opponentButtons[name] = btn;
+});
+function toggleTeacher(name) {
+  if (game && game.started && !game.over) return;
+  var i = selectedTeachers.indexOf(name);
+  if (i >= 0) selectedTeachers.splice(i, 1);
+  else if (selectedTeachers.length < 3) selectedTeachers.push(name);
+  refreshSetup();
+  previewPlayers();
+}
+function refreshSetup() {
+  TEACHER_NAMES.forEach(function (name) {
+    var btn = opponentButtons[name];
+    var idx = selectedTeachers.indexOf(name);
+    var locked = !!(game && game.started && !game.over);
+    btn.disabled = locked || (idx < 0 && selectedTeachers.length >= 3);
+    btn.classList.toggle("selected", idx >= 0);
+    btn.setAttribute("aria-pressed", idx >= 0 ? "true" : "false");
+    if (idx >= 0) {
+      var color = PLAYER_COLORS[idx + 1];
+      btn.style.setProperty("--sel-color", color.main);
+      btn.style.setProperty("--sel-soft", color.soft);
+    }
+  });
+  $("btnNormal").disabled = !!(game && game.started && !game.over);
+  $("btnShort").disabled = !!(game && game.started && !game.over);
+  $("btnNormal").classList.toggle("selected", !shortMode);
+  $("btnShort").classList.toggle("selected", shortMode);
+  var canStart = selectedTeachers.length >= 1 && !(game && game.started && !game.over);
+  btnStart.disabled = !canStart;
+  if (game && game.started && !game.over) {
+    setupHint.textContent = "対局中は相手を変えられないよ。最初からやり直すと選び直せるよ。";
+  } else if (selectedTeachers.length === 0) {
+    setupHint.textContent = "あいてを1人以上えらぶと、スタートできるよ。";
+  } else {
+    setupHint.textContent = "あなた＋" + selectedTeachers.join("・") + " の" +
+      (selectedTeachers.length + 1) + "人で遊ぶよ。";
+  }
+}
+$("btnNormal").addEventListener("click", function () {
+  if (game && game.started && !game.over) return;
+  shortMode = false; refreshSetup();
+});
+$("btnShort").addEventListener("click", function () {
+  if (game && game.started && !game.over) return;
+  shortMode = true; refreshSetup();
+});
+
+// プレイヤー（あなた＋選んだ先生）を作る
+function buildPlayers() {
+  var count = selectedTeachers.length + 1;
+  var starts = START_CORNERS[count] || [CORNERS.rightBottom]; // 相手未選択のプレビュー用
+  var players = [{
+    name: "あなた", isHuman: true, color: PLAYER_COLORS[0],
+    state: createPlayerState(starts[0]), el: null
+  }];
+  selectedTeachers.forEach(function (name, i) {
+    players.push({
+      name: name, isHuman: false, color: PLAYER_COLORS[i + 1],
+      state: createPlayerState(starts[i + 1]), el: null
+    });
+  });
+  return players;
+}
+function makePieceEl(player) {
+  var el = document.createElement("div");
+  el.className = "piece";
+  el.style.setProperty("--piece-bg", player.color.bg);
+  el.style.setProperty("--piece-edge", player.color.edge);
+  el.style.setProperty("--piece-ink", player.color.ink);
+  el.innerHTML = '<div class="shape"><span class="kanji"></span><span class="pname"></span></div>';
+  el.querySelector(".pname").textContent = player.name;
+  piecesEl.appendChild(el);
+  player.el = el;
+  return el;
+}
+// 駒の位置を描く。同じマスでは少しずらす。
+function renderPieces(players, activeIdx) {
+  var groups = {};
+  players.forEach(function (p) {
+    var cell = cellFor(p.state);
+    var key = cell[0] + "," + cell[1];
+    (groups[key] = groups[key] || []).push(p);
+  });
+  players.forEach(function (p, i) {
+    if (!p.el) makePieceEl(p);
+    var cell = cellFor(p.state);
+    var group = groups[cell[0] + "," + cell[1]];
+    var gi = group.indexOf(p);
+    var offsets = [[0, 0], [-26, -26], [26, -26], [0, 30]];
+    var off = group.length > 1 ? offsets[gi % offsets.length] : [0, 0];
+    p.el.style.left = "calc(" + ((cell[1] + 0.5) / 9 * 100) + "% + " + off[0] + "%)";
+    p.el.style.top = "calc(" + ((cell[0] + 0.5) / 9 * 100) + "% + " + off[1] + "%)";
+    p.el.style.zIndex = 5 + i;
+    p.el.querySelector(".kanji").textContent = ranks()[p.state.rankIdx];
+    p.el.classList.toggle("active", i === activeIdx);
+  });
+}
+function detailText(p) {
+  var rk = ranks();
+  if (p.state.finished) return "あがり！";
+  if (p.state.inDiag) return "まん中をめざしてるよ";
+  var toNext = 32 - (p.state.distance % 32);
+  if (p.state.rankIdx >= rk.length - 1) return "あと" + toNext + "マスで まん中へ";
+  return "つぎの出世まで あと" + toNext + "マス";
+}
+function renderPlayerList(players, currentIdx) {
+  playerListEl.innerHTML = "";
+  players.forEach(function (p, i) {
+    var li = document.createElement("li");
+    li.className = "player-row" + (i === currentIdx ? " current" : "");
+    li.style.setProperty("--row-color", p.color.main);
+    li.innerHTML = '<span class="chip"></span><span class="who"></span>' +
+      '<span class="rank"></span><span class="detail"></span>';
+    li.querySelector(".who").textContent = p.name;
+    li.querySelector(".rank").textContent = ranks()[p.state.rankIdx];
+    li.querySelector(".detail").textContent = detailText(p);
+    playerListEl.appendChild(li);
+  });
+}
+function previewPlayers() {
+  if (game && game.started && !game.over) return;
+  piecesEl.innerHTML = "";
+  var players = buildPlayers();
+  renderPieces(players, -1);
+  renderPlayerList(players, -1);
+}
+
+// 金の表示
+var COIN_LABEL = {
+  face: "表 +1", back: "裏 0", side: "横立ち +5",
+  vertical: "縦立ち +10", upside: "逆さ立ち +100"
+};
+function renderGold(coins, rolling) {
+  goldRow.innerHTML = "";
+  var list = coins || ["face", "face", "face", "face"];
+  list.forEach(function (coin) {
+    var slot = document.createElement("div");
+    slot.className = "gold-slot";
+    var g = document.createElement("div");
+    g.className = "gold" + (rolling ? " rolling" : " " + coin);
+    g.textContent = rolling ? "金" : (coin === "back" ? "裏" : "金");
+    var label = document.createElement("div");
+    label.className = "gold-label";
+    label.textContent = rolling ? "ころころ…" : COIN_LABEL[coin];
+    slot.appendChild(g);
+    slot.appendChild(label);
+    goldRow.appendChild(slot);
+  });
+}
+function goldResultText(outcome) {
+  if (outcome.kind === "fall") return "あっ、金が盤から おちちゃった！ この回は進めないよ。";
+  if (outcome.kind === "overlap") return "金が かさなっちゃった！ この回は進めないよ。";
+  if (outcome.allBack) return "4枚とも裏！ 20マスすすむよ！";
+  var counts = {};
+  outcome.coins.forEach(function (c) { counts[c] = (counts[c] || 0) + 1; });
+  var parts = [];
+  ["face", "side", "vertical", "upside", "back"].forEach(function (c) {
+    if (counts[c]) parts.push(COIN_LABEL[c].split(" ")[0] + counts[c] + "まい");
+  });
+  var text = parts.join("・") + "で " + outcome.points + "マスすすむよ！";
+  if (outcome.extra) text += " 裏がないから、もう1回ふれるよ！";
+  return text;
+}
+
+// エフェクト
+function fxPop(cell, text) {
+  var el = document.createElement("div");
+  el.className = "fx-pop";
+  el.textContent = text;
+  el.style.left = ((cell[1] + 0.5) / 9 * 100) + "%";
+  el.style.top = ((cell[0] + 0.5) / 9 * 100) + "%";
+  fxLayer.appendChild(el);
+  setTimeout(function () { el.remove(); }, 1200);
+}
+function fxBurst(cell, colorMain) {
+  var colors = [colorMain, "#f5cf6b", "#ff9db0", "#8fd0ff", "#9be3b8"];
+  for (var i = 0; i < 18; i++) {
+    var el = document.createElement("div");
+    el.className = "fx-particle";
+    el.style.background = colors[i % colors.length];
+    el.style.left = ((cell[1] + 0.5) / 9 * 100) + "%";
+    el.style.top = ((cell[0] + 0.5) / 9 * 100) + "%";
+    var angle = Math.random() * Math.PI * 2;
+    var dist = 40 + Math.random() * 80;
+    el.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+    el.style.setProperty("--dy", Math.sin(angle) * dist - 30 + "px");
+    fxLayer.appendChild(el);
+    (function (node) { setTimeout(function () { node.remove(); }, 1050); })(el);
+  }
+}
+
+// 手番表示
+function setBanner(player, extraText) {
+  turnBanner.className = "turn-banner" + (player && !player.isHuman ? " cpu" : "");
+  if (!player) {
+    turnBanner.className = "turn-banner setup";
+    turnBanner.textContent = extraText || "";
+    return;
+  }
+  if (player.isHuman) {
+    turnBanner.textContent = extraText || "あなたの ばんです。金をふってね。";
+  } else {
+    turnBanner.innerHTML = "";
+    var span = document.createElement("span");
+    span.className = "thinking-dots";
+    span.textContent = player.name + "の ばんです。考え中";
+    turnBanner.appendChild(span);
+  }
+}
+
+// ゲーム開始・リセット
+function startGame() {
+  generation += 1;
+  var players = buildPlayers();
+  piecesEl.innerHTML = "";
+  fxLayer.innerHTML = "";
+  resultOverlay.hidden = true;
+  game = { players: players, current: 0, over: false, busy: false, gen: generation, started: true };
+  renderGold(null, false);
+  goldResult.textContent = "";
+  renderPieces(players, 0);
+  renderPlayerList(players, 0);
+  setBanner(players[0]);
+  btnRoll.disabled = false;
+  refreshSetup();
+}
+function backToSetup() {
+  generation += 1;
+  game = null;
+  resultOverlay.hidden = true;
+  renderGold(null, false);
+  goldResult.textContent = "";
+  btnRoll.disabled = true;
+  setBanner(null, "あいてを えらんで、スタートしてね。");
+  refreshSetup();
+  previewPlayers();
+}
+btnStart.addEventListener("click", function () {
+  if (selectedTeachers.length < 1) return;
+  startGame();
+});
+$("btnRestart").addEventListener("click", backToSetup);
+$("btnRematch").addEventListener("click", function () {
+  if (selectedTeachers.length >= 1) startGame();
+});
+$("btnReselect").addEventListener("click", backToSetup);
+btnRoll.addEventListener("click", function () {
+  if (game && game.started && !game.over && !game.busy &&
+      game.players[game.current].isHuman) {
+    playTurn(game.gen);
+  }
+});
+
+// 1人の手番（もう1回ふれる場合は同じ人が続ける）
+async function playTurn(gen) {
+  var g = game;
+  if (!g || g.gen !== gen || g.over || g.busy) return;
+  g.busy = true;
+  btnRoll.disabled = true;
+  var player = g.players[g.current];
+  setBanner(player);
+  renderPieces(g.players, g.current);
+  renderPlayerList(g.players, g.current);
+
+  while (true) {
+    if (!game || game.gen !== gen) return;
+    renderGold(null, true);
+    goldResult.textContent = player.name + "が 金をふっているよ…";
+    await sleep(700);
+    if (!game || game.gen !== gen) return;
+    var outcome = rollGold(Math.random);
+    if (outcome.kind === "normal") renderGold(outcome.coins, false);
+    else renderGold(["back", "back", "back", "back"], false);
+    goldResult.textContent = goldResultText(outcome);
+    await sleep(650);
+    if (!game || game.gen !== gen) return;
+
+    if (outcome.kind !== "normal") break; // おちた・かさなった: 進めず手番交代
+
+    var result = advanceState(player.state, outcome.points, ranks());
+    await animateMove(g, gen, player, result);
+    if (!game || game.gen !== gen) return;
+    player.state = result.state;
+    renderPieces(g.players, g.current);
+    renderPlayerList(g.players, g.current);
+
+    if (player.state.finished) { finishGame(g, player); return; }
+    if (!outcome.extra) break;
+    // もう1回: 人間はボタンを押して、CPUは自動で続ける
+    if (player.isHuman) {
+      g.busy = false;
+      btnRoll.disabled = false;
+      setBanner(player, "裏がなかったから、もう1回ふれるよ！");
+      return;
+    }
+    setBanner(player);
+    await sleep(550);
+    if (!game || game.gen !== gen) return;
+  }
+
+  g.current = (g.current + 1) % g.players.length;
+  g.busy = false;
+  var next = g.players[g.current];
+  setBanner(next);
+  renderPieces(g.players, g.current);
+  renderPlayerList(g.players, g.current);
+  if (next.isHuman) {
+    btnRoll.disabled = false;
+  } else {
+    await sleep(750);
+    if (game && game.gen === gen && !game.over) playTurn(gen);
+  }
+}
+
+// 駒を1マスずつアニメーションで進める
+async function animateMove(g, gen, player, result) {
+  var steps = result.cells.length;
+  var stepMs = steps <= 8 ? 270 : steps <= 20 ? 175 : steps <= 50 ? 95 : 55;
+  var eventByStep = {};
+  result.events.forEach(function (ev) { eventByStep[ev.step] = ev; });
+  // 一時的な状態を進めながら描く
+  var temp = {
+    startIdx: player.state.startIdx, distance: player.state.distance,
+    rankIdx: player.state.rankIdx, inDiag: player.state.inDiag,
+    diagPos: player.state.diagPos, diagDir: player.state.diagDir,
+    finished: false
+  };
+  var savedState = player.state;
+  for (var i = 0; i < steps; i++) {
+    if (!game || game.gen !== gen) { player.state = savedState; return; }
+    var one = advanceState(temp, 1, ranks());
+    temp = one.state;
+    player.state = temp;
+    if (player.el) player.el.style.transitionDuration = stepMs + "ms";
+    renderPieces(g.players, g.current);
+    var ev = eventByStep[i + 1];
+    if (ev && ev.type === "promote") {
+      fxPop(result.cells[i], "出世！ " + ranks()[ev.rankIdx] + "になった！");
+      fxBurst(result.cells[i], player.color.main);
+      renderPlayerList(g.players, g.current);
+      await sleep(Math.max(stepMs, 620));
+    } else if (ev && ev.type === "enterDiag") {
+      fxPop(result.cells[i], "まん中をめざすよ！");
+      fxBurst(result.cells[i], player.color.main);
+      await sleep(Math.max(stepMs, 620));
+    } else {
+      await sleep(stepMs);
+    }
+  }
+  player.state = savedState;
+}
+
+function finishGame(g, winner) {
+  g.over = true;
+  g.busy = false;
+  btnRoll.disabled = true;
+  var cell = cellFor(winner.state);
+  fxPop(cell, "あがり！");
+  fxBurst(cell, winner.color.main);
+  fxBurst([4, 4], "#f5cf6b");
+  setBanner(winner, winner.isHuman
+    ? "あなたの あがり！ おめでとう！"
+    : winner.name + "の あがり！");
+  var order = g.players.slice().sort(function (a, b) {
+    if (a === winner) return -1;
+    if (b === winner) return 1;
+    return progressOf(b.state, ranks()) - progressOf(a.state, ranks());
+  });
+  $("resultTitle").textContent = winner.isHuman ? "あなたの あがり！" : winner.name + "の あがり！";
+  $("resultText").textContent = winner.isHuman
+    ? "まん中にぴったり止まったね。おめでとう！"
+    : winner.name + "が先にまん中に止まったよ。";
+  var list = $("rankingList");
+  list.innerHTML = "";
+  order.forEach(function (p, i) {
+    var li = document.createElement("li");
+    li.style.setProperty("--row-color", p.color.main);
+    li.innerHTML = '<span></span><span class="chip" style="width:14px;height:14px;border-radius:50%;display:inline-block"></span><span class="who"></span><span class="detail" style="margin-left:auto;color:var(--ink-muted);font-size:.85rem"></span>';
+    li.children[0].textContent = (i + 1) + "位";
+    li.children[1].style.background = p.color.main;
+    li.children[2].textContent = p.name;
+    li.children[3].textContent = ranks()[p.state.rankIdx] + (p === winner ? "・あがり" : "");
+    list.appendChild(li);
+  });
+  renderPieces(g.players, -1);
+  renderPlayerList(g.players, -1);
+  refreshSetup();
+  setTimeout(function () {
+    if (game === g && g.over) resultOverlay.hidden = false;
+  }, 900);
+}
+
+// ルール折りたたみ
+$("rulesToggleBtn").addEventListener("click", function () {
+  var body = $("rulesBody");
+  var open = body.hidden;
+  body.hidden = !open;
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+  $("rulesArrow").textContent = open ? "▼" : "▶";
+  $("rulesState").textContent = open ? "とじる" : "ひらく";
+});
+
+// 初期表示
+renderGold(null, false);
+refreshSetup();
+previewPlayers();
+</script>
+</body>
+</html>
