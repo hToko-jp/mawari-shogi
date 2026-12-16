@@ -57,7 +57,7 @@
     font-weight:800;letter-spacing:.35em;font-size:clamp(.8rem,2.4vw,1.2rem);pointer-events:none;white-space:nowrap}
   .piece{position:absolute;width:10.6%;height:10.6%;margin-left:-5.3%;margin-top:-5.3%;z-index:5;
     display:flex;align-items:center;justify-content:center;pointer-events:none;
-    transition:left .25s ease,top .25s ease;will-change:left,top}
+    transition:left .25s ease,top .25s ease,transform .25s ease;will-change:left,top}
   .piece .shape{width:94%;height:96%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
     position:relative}
   .piece .shape::before{content:"";position:absolute;inset:0;background:var(--piece-edge,#d8ba7c);
@@ -395,6 +395,25 @@ function advanceState(state, steps, ranks) {
   }
   return { state: s, cells: cells, events: events };
 }
+// 同じマスに複数駒が重なるときのマス内配置（盤全体に対する%のずれと拡大率）
+// 1マスの幅・高さは 100/9 ≒ 11.11%（半径 5.556%）、駒の基本幅・高さは 10.6%（半径 5.3%）
+function pieceLayout(groupSize, indexInGroup) {
+  if (groupSize <= 1) return { dx: 0, dy: 0, scale: 1 };
+  if (groupSize === 2) {
+    // 2駒でも重ならないよう、4駒と同じ縮小率で対角に置く
+    var pair = [[-2.65, -2.65], [2.65, 2.65]];
+    var p2 = pair[indexInGroup % 2];
+    return { dx: p2[0], dy: p2[1], scale: 0.5 };
+  }
+  if (groupSize === 3) {
+    var tri = [[-2.65, -2.65], [2.65, -2.65], [0, 2.65]];
+    var p3 = tri[indexInGroup % 3];
+    return { dx: p3[0], dy: p3[1], scale: 0.5 };
+  }
+  var quad = [[-2.65, -2.65], [2.65, -2.65], [-2.65, 2.65], [2.65, 2.65]];
+  var p4 = quad[indexInGroup % 4];
+  return { dx: p4[0], dy: p4[1], scale: 0.5 };
+}
 // 順位付け用の進み具合（大きいほど先に進んでいる）
 function progressOf(state, ranks) {
   var outer = Math.min(state.distance, ranks.length * 32);
@@ -530,7 +549,7 @@ function makePieceEl(player) {
   player.el = el;
   return el;
 }
-// 駒の位置を描く。同じマスでは少しずらす。
+// 駒の位置を描く。同じマスでは縮小してマス内に収まるようにずらす。
 function renderPieces(players, activeIdx) {
   var groups = {};
   players.forEach(function (p) {
@@ -543,11 +562,11 @@ function renderPieces(players, activeIdx) {
     var cell = cellFor(p.state);
     var group = groups[cell[0] + "," + cell[1]];
     var gi = group.indexOf(p);
-    var offsets = [[0, 0], [-26, -26], [26, -26], [0, 30]];
-    var off = group.length > 1 ? offsets[gi % offsets.length] : [0, 0];
-    p.el.style.left = "calc(" + ((cell[1] + 0.5) / 9 * 100) + "% + " + off[0] + "%)";
-    p.el.style.top = "calc(" + ((cell[0] + 0.5) / 9 * 100) + "% + " + off[1] + "%)";
-    p.el.style.zIndex = 5 + i;
+    var layout = pieceLayout(group.length, gi);
+    p.el.style.left = ((cell[1] + 0.5) / 9 * 100 + layout.dx) + "%";
+    p.el.style.top = ((cell[0] + 0.5) / 9 * 100 + layout.dy) + "%";
+    p.el.style.transform = layout.scale === 1 ? "" : "scale(" + layout.scale + ")";
+    p.el.style.zIndex = i === activeIdx ? 5 + players.length : 5 + i;
     p.el.querySelector(".kanji").textContent = ranks()[p.state.rankIdx];
     p.el.classList.toggle("active", i === activeIdx);
   });
@@ -786,9 +805,14 @@ async function animateMove(g, gen, player, result) {
   };
   var savedState = player.state;
   for (var i = 0; i < steps; i++) {
-    if (!game || game.gen !== gen) { player.state = savedState; return; }
+    if (!game || game.gen !== gen) {
+      if (player.el) player.el.style.transitionDuration = "";
+      player.state = savedState;
+      return;
+    }
     var one = advanceState(temp, 1, ranks());
     temp = one.state;
+    if (i < steps - 1) temp.finished = false;
     player.state = temp;
     if (player.el) player.el.style.transitionDuration = stepMs + "ms";
     renderPieces(g.players, g.current);
@@ -801,11 +825,13 @@ async function animateMove(g, gen, player, result) {
     } else if (ev && ev.type === "enterDiag") {
       fxPop(result.cells[i], "まん中をめざすよ！");
       fxBurst(result.cells[i], player.color.main);
+      renderPlayerList(g.players, g.current);
       await sleep(Math.max(stepMs, 620));
     } else {
       await sleep(stepMs);
     }
   }
+  if (player.el) player.el.style.transitionDuration = "";
   player.state = savedState;
 }
 
