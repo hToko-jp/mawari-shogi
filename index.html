@@ -76,11 +76,24 @@
   @keyframes pieceBounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-7%) scale(1.07)}}
   .fx-layer{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden}
   .fx-pop{position:absolute;transform:translate(-50%,-50%);font-weight:800;color:#d98218;
-    text-shadow:0 2px 0 #fff,0 0 12px rgba(255,200,60,.8);font-size:clamp(1rem,3.4vw,1.8rem);
+    text-shadow:0 2px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 0 12px rgba(255,200,60,.85);
+    font-size:clamp(1rem,3.4vw,1.8rem);
     animation:fxPop 1.15s ease-out forwards;white-space:nowrap}
+  .fx-pop.big{font-size:clamp(1.25rem,4.4vw,2.25rem);color:var(--pop-color,#c93b32);
+    background:rgba(255,253,247,.95);border:3px solid var(--pop-color,#d98218);border-radius:999px;
+    padding:4px 14px;box-shadow:0 8px 22px rgba(80,55,25,.25);text-shadow:none;
+    animation:fxPopBig 1.45s ease-out forwards;z-index:2}
+  .fx-pop.bonus{font-size:clamp(1.05rem,3.6vw,1.85rem);color:#1c6247;
+    background:rgba(223,244,234,.96);border:2.5px solid #2c8f66;border-radius:999px;
+    padding:3px 12px;box-shadow:0 6px 16px rgba(44,143,102,.25);text-shadow:none;
+    animation:fxPopBig 1.35s ease-out forwards}
   @keyframes fxPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}
     25%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}
     100%{opacity:0;transform:translate(-50%,-130%) scale(1)}}
+  @keyframes fxPopBig{0%{opacity:0;transform:translate(-50%,-25%) scale(.55)}
+    18%{opacity:1;transform:translate(-50%,-55%) scale(1.12)}
+    72%{opacity:1;transform:translate(-50%,-72%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-108%) scale(.96)}}
   .fx-particle{position:absolute;width:9px;height:9px;border-radius:2px;pointer-events:none;
     animation:fxFly 1s ease-out forwards}
   @keyframes fxFly{0%{opacity:1;transform:translate(0,0) rotate(0)}
@@ -146,16 +159,43 @@
     background:var(--accent-amber);color:#fff;box-shadow:0 6px 16px rgba(217,130,24,.35)}
   .btn-roll:disabled{background:#c9c2b2;box-shadow:none}
 
-  /* Player list */
-  .player-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
-  .player-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:12px;background:var(--bg-soft);
-    border:2px solid transparent}
-  .player-row.current{border-color:var(--row-color,#d98218);background:#fff}
-  .player-row .chip{width:16px;height:16px;border-radius:50%;background:var(--row-color,#999);flex:none;
+  /* Player list / 順位バー */
+  .player-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;position:relative}
+  .player-row{display:flex;flex-direction:column;gap:4px;padding:6px 9px;border-radius:12px;
+    background:var(--bg-soft);border:2px solid transparent;will-change:transform}
+  .player-row.me{background:linear-gradient(90deg,#fff3ef,var(--bg-soft) 65%);
+    box-shadow:inset 4px 0 0 var(--row-color,#c93b32)}
+  .player-row.current{border-color:var(--row-color,#d98218);background:#fff;
+    box-shadow:0 2px 8px rgba(80,55,25,.12)}
+  .player-row.me.current{background:linear-gradient(90deg,#fff3ef,#fff 55%);
+    box-shadow:inset 4px 0 0 var(--row-color,#c93b32),0 2px 8px rgba(80,55,25,.12)}
+  .player-row.rank-up{animation:rankUpGlow 1.15s ease-out}
+  @keyframes rankUpGlow{
+    0%{background:#fff3b0;box-shadow:0 0 0 4px rgba(245,207,107,.95),0 6px 18px rgba(217,130,24,.45)}
+    60%{background:#fff9dc;box-shadow:0 0 0 3px rgba(245,207,107,.55)}
+    100%{}}
+  .player-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-width:0}
+  .player-bottom{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0}
+  .pos-badge{font-size:.9rem;font-weight:900;line-height:1.15;white-space:nowrap;
+    padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.78);color:var(--ink-main)}
+  .pos-badge.first{background:#ffe694;color:#7a4e00;box-shadow:inset 0 0 0 1px rgba(176,125,16,.35)}
+  .player-row .chip{width:13px;height:13px;border-radius:50%;background:var(--row-color,#999);flex:none;
     box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.12)}
-  .player-row .who{font-weight:800;white-space:nowrap}
-  .player-row .rank{font-size:1.15rem;font-weight:800}
-  .player-row .detail{margin-left:auto;text-align:right;color:var(--ink-muted);font-size:.8rem;font-weight:700}
+  .player-row .who{font-weight:900;font-size:.95rem;white-space:nowrap}
+  .me-tag{font-size:.7rem;font-weight:900;padding:1px 5px;border-radius:999px;
+    background:var(--row-color,#c93b32);color:#fff;white-space:nowrap}
+  .turn-tag{font-size:.7rem;font-weight:900;padding:1px 5px;border-radius:999px;
+    background:#fff2d6;color:#9c5a0c;border:1px solid #efbe7d;white-space:nowrap}
+  .player-row .rank{font-size:.96rem;font-weight:900;line-height:1.1;padding:2px 6px;border-radius:6px;
+    background:#fff8e6;border:1.5px solid var(--row-color,#d8ba7c);color:var(--ink-main);white-space:nowrap}
+  .gap-badge{margin-left:auto;font-size:.82rem;font-weight:900;white-space:nowrap;color:var(--ink-main)}
+  .gap-badge.top{color:#9c5a0c;background:#fff2d6;padding:1px 7px;border-radius:999px}
+  .gap-badge.tied{color:#1c6247;background:#dff4ea;padding:1px 7px;border-radius:999px}
+  .prog-track{flex:1 1 80px;min-width:60px;height:10px;border-radius:999px;
+    background:rgba(111,92,71,.16);overflow:hidden;position:relative}
+  .prog-fill{height:100%;border-radius:999px;background:var(--row-color,#d98218);
+    transition:width .35s ease;min-width:0}
+  .player-row .detail{text-align:right;color:var(--ink-muted);font-size:.78rem;font-weight:800;white-space:nowrap}
 
   /* Rules */
   .rules-heading{margin:0}
@@ -187,8 +227,8 @@
     .opponent-grid{max-height:112px}
   }
   @media (prefers-reduced-motion:reduce){
-    .piece{transition:none}
-    .piece.active .shape,.gold.rolling{animation:none}
+    .piece,.prog-fill{transition:none}
+    .piece.active .shape,.gold.rolling,.player-row.rank-up{animation:none}
   }
 </style>
 </head>
@@ -260,10 +300,12 @@
             <li><strong>進み方：</strong>自分の番に金将を4枚ふります。出た数だけ、盤の外側を反時計回りに進みます。</li>
             <li><strong>金の数え方：</strong>表1枚で1マス、裏は0マス。横に立ったら5マス、縦に立ったら10マス、逆さに立ったら100マス。4枚とも裏なら20マス！</li>
             <li><strong>もう1回：</strong>裏が1枚もなければ、進んだあともう1回ふれます。</li>
+            <li><strong>ぴったりボーナス：</strong>最後の1マスでちょうど自分の隅に止まって出世（またはまん中へ入る）したら、もう1回ふれます（裏なしと重なっても1回分だけ）。</li>
             <li><strong>おちる・かさなる：</strong>金が盤から落ちたり、重なったりしたら、その回は進めません。</li>
             <li><strong>出世：</strong>自分の隅（スタートの角）を通るたびに、歩→香→桂→銀→角→飛→王と出世します。「みじかい」では銀までです。</li>
             <li><strong>上がり：</strong>いちばん上の駒でもう1周して自分の隅に来たら、ななめにまん中（5五）をめざします。まん中にぴったり止まったら上がり！通りこしたら、その分もどります。</li>
             <li><strong>同じマス：</strong>ほかの駒と同じマスに止まっても、何も起きません。</li>
+            <li><strong>順位バー：</strong>「みんなの こま」では、いまの順位と1位までのこりマス数がわかります。</li>
           </ul>
         </div>
       </section>
@@ -418,6 +460,66 @@ function pieceLayout(groupSize, indexInGroup) {
 function progressOf(state, ranks) {
   var outer = Math.min(state.distance, ranks.length * 32);
   return outer + (state.inDiag ? state.diagPos : 0);
+}
+// 移動の最後の1マスでちょうど自分の隅に止まって出世（またはまん中段階入り）したか
+function isExactCornerBonus(result) {
+  var steps = result && result.cells ? result.cells.length : 0;
+  if (steps <= 0 || !result.events) return false;
+  return result.events.some(function (ev) {
+    return (ev.type === "promote" || ev.type === "enterDiag") && ev.step === steps;
+  });
+}
+// もう1回ふれるかどうか（裏なしと隅ぴったりが重なっても1回分だけ）
+function resolveExtraRoll(outcome, result) {
+  var noBack = !!(outcome && outcome.extra);
+  var exactCorner = isExactCornerBonus(result);
+  return {
+    extra: noBack || exactCorner,
+    exactCorner: exactCorner,
+    noBack: noBack
+  };
+}
+// 進み具合順（1位から）の順位を計算する。同点時は prevOrder（なければ元の順）を保つ。
+function computeRankings(players, ranks, prevOrder) {
+  var maxProgress = ranks.length * 32 + 4;
+  var progs = players.map(function (p) { return progressOf(p.state, ranks); });
+  var prevPos = {};
+  if (prevOrder && prevOrder.length === players.length) {
+    prevOrder.forEach(function (pIdx, pos) { prevPos[pIdx] = pos; });
+  } else {
+    players.forEach(function (_, i) { prevPos[i] = i; });
+  }
+  var order = players.map(function (_, i) { return i; }).sort(function (a, b) {
+    var finA = players[a].state.finished ? 1 : 0;
+    var finB = players[b].state.finished ? 1 : 0;
+    if (finB !== finA) return finB - finA;
+    if (progs[b] !== progs[a]) return progs[b] - progs[a];
+    return prevPos[a] - prevPos[b];
+  });
+  var topProgress = order.length ? progs[order[0]] : 0;
+  var rankByPlayer = {};
+  var entries = order.map(function (idx, pos) {
+    var rank = pos + 1;
+    var prog = progs[idx];
+    var gap = Math.max(0, topProgress - prog);
+    var pct = maxProgress > 0 ? Math.min(100, Math.max(0, prog / maxProgress * 100)) : 0;
+    rankByPlayer[idx] = rank;
+    return {
+      playerIndex: idx,
+      rank: rank,
+      progress: prog,
+      maxProgress: maxProgress,
+      pct: pct,
+      gap: gap
+    };
+  });
+  return {
+    order: order,
+    entries: entries,
+    rankByPlayer: rankByPlayer,
+    topProgress: topProgress,
+    maxProgress: maxProgress
+  };
 }
 // === LOGIC END ===
 
@@ -579,19 +681,158 @@ function detailText(p) {
   if (p.state.rankIdx >= rk.length - 1) return "あと" + toNext + "マスで まん中へ";
   return "つぎの出世まで あと" + toNext + "マス";
 }
-function renderPlayerList(players, currentIdx) {
+function renderPlayerList(players, currentIdx, opts) {
+  opts = opts || {};
+  var rk = ranks();
+  var prevOrder = (game && game.rankOrder && game.rankOrder.length === players.length)
+    ? game.rankOrder
+    : players.map(function (_, i) { return i; });
+  var rankings = computeRankings(players, rk, prevOrder);
+  var entryByIdx = {};
+  rankings.entries.forEach(function (e) { entryByIdx[e.playerIndex] = e; });
+
+  var displayEntries;
+  if (opts.preserveOrder) {
+    var topProg = 0;
+    prevOrder.forEach(function (pIdx) {
+      if (entryByIdx[pIdx].progress > topProg) topProg = entryByIdx[pIdx].progress;
+    });
+    displayEntries = prevOrder.map(function (pIdx, pos) {
+      var base = entryByIdx[pIdx];
+      return {
+        playerIndex: pIdx,
+        rank: pos + 1,
+        progress: base.progress,
+        maxProgress: base.maxProgress,
+        pct: base.pct,
+        gap: Math.max(0, topProg - base.progress)
+      };
+    });
+  } else {
+    displayEntries = rankings.entries;
+  }
+
+  var doAnimate = !!(opts.animate &&
+    !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches));
+  var prevTops = {};
+  if (doAnimate) {
+    Array.prototype.forEach.call(playerListEl.children, function (child) {
+      var pIdx = child.getAttribute("data-player-idx");
+      if (pIdx !== null) prevTops[pIdx] = child.getBoundingClientRect().top;
+    });
+  }
+
+  var upSet = {};
+  if (opts.upPlayers) {
+    opts.upPlayers.forEach(function (idx) { upSet[idx] = true; });
+  }
+
   playerListEl.innerHTML = "";
-  players.forEach(function (p, i) {
+  displayEntries.forEach(function (entry) {
+    var i = entry.playerIndex;
+    var p = players[i];
     var li = document.createElement("li");
-    li.className = "player-row" + (i === currentIdx ? " current" : "");
+    li.className = "player-row" +
+      (p.isHuman ? " me" : "") +
+      (i === currentIdx ? " current" : "") +
+      (upSet[i] ? " rank-up" : "");
+    li.setAttribute("data-player-idx", String(i));
     li.style.setProperty("--row-color", p.color.main);
-    li.innerHTML = '<span class="chip"></span><span class="who"></span>' +
-      '<span class="rank"></span><span class="detail"></span>';
-    li.querySelector(".who").textContent = p.name;
-    li.querySelector(".rank").textContent = ranks()[p.state.rankIdx];
-    li.querySelector(".detail").textContent = detailText(p);
+
+    var top = document.createElement("div");
+    top.className = "player-top";
+
+    var posBadge = document.createElement("span");
+    posBadge.className = "pos-badge" + (entry.rank === 1 ? " first" : "");
+    posBadge.textContent = (entry.rank === 1 ? "👑" : "") + entry.rank + "位";
+    top.appendChild(posBadge);
+
+    var chip = document.createElement("span");
+    chip.className = "chip";
+    top.appendChild(chip);
+
+    var who = document.createElement("span");
+    who.className = "who";
+    who.textContent = p.name;
+    top.appendChild(who);
+
+    var pieceRank = document.createElement("span");
+    pieceRank.className = "rank";
+    pieceRank.textContent = rk[p.state.rankIdx];
+    top.appendChild(pieceRank);
+
+    if (i === currentIdx) {
+      var turnTag = document.createElement("span");
+      turnTag.className = "turn-tag";
+      turnTag.textContent = "いま";
+      top.appendChild(turnTag);
+    }
+
+    var gapBadge = document.createElement("span");
+    if (entry.rank === 1) {
+      gapBadge.className = "gap-badge top";
+      gapBadge.textContent = "トップ！";
+    } else if (entry.gap === 0) {
+      gapBadge.className = "gap-badge tied";
+      gapBadge.textContent = "1位と ならんでるよ";
+    } else {
+      gapBadge.className = "gap-badge";
+      gapBadge.textContent = "1位まであと" + entry.gap + "マス";
+    }
+    top.appendChild(gapBadge);
+
+    var bottom = document.createElement("div");
+    bottom.className = "player-bottom";
+
+    var track = document.createElement("div");
+    track.className = "prog-track";
+    track.setAttribute("aria-label", "進み具合 " + entry.progress + " / " + entry.maxProgress);
+    var fill = document.createElement("div");
+    fill.className = "prog-fill";
+    fill.style.width = entry.pct.toFixed(1) + "%";
+    track.appendChild(fill);
+    bottom.appendChild(track);
+
+    var detail = document.createElement("span");
+    detail.className = "detail";
+    detail.textContent = detailText(p);
+    bottom.appendChild(detail);
+
+    li.appendChild(top);
+    li.appendChild(bottom);
     playerListEl.appendChild(li);
+
+    if (upSet[i]) {
+      setTimeout(function () { li.classList.remove("rank-up"); }, 1200);
+    }
   });
+
+  if (doAnimate) {
+    var flips = [];
+    Array.prototype.forEach.call(playerListEl.children, function (child) {
+      var pIdx = child.getAttribute("data-player-idx");
+      if (pIdx !== null && prevTops[pIdx] !== undefined) {
+        var dy = prevTops[pIdx] - child.getBoundingClientRect().top;
+        if (Math.abs(dy) > 1) {
+          child.style.transition = "none";
+          child.style.transform = "translateY(" + dy + "px)";
+          flips.push(child);
+        }
+      }
+    });
+    if (flips.length) {
+      void playerListEl.offsetHeight;
+      requestAnimationFrame(function () {
+        flips.forEach(function (child) {
+          child.style.transition = "transform .48s cubic-bezier(.22,1,.36,1)";
+          child.style.transform = "";
+          setTimeout(function () {
+            child.style.transition = "";
+          }, 520);
+        });
+      });
+    }
+  }
 }
 function previewPlayers() {
   if (game && game.started && !game.over) return;
@@ -639,14 +880,31 @@ function goldResultText(outcome) {
 }
 
 // エフェクト
-function fxPop(cell, text) {
-  var el = document.createElement("div");
-  el.className = "fx-pop";
-  el.textContent = text;
-  el.style.left = ((cell[1] + 0.5) / 9 * 100) + "%";
-  el.style.top = ((cell[0] + 0.5) / 9 * 100) + "%";
-  fxLayer.appendChild(el);
-  setTimeout(function () { el.remove(); }, 1200);
+function fxPop(cell, text, opts) {
+  opts = opts || {};
+  var spawn = function () {
+    if (opts.gen != null && (!game || game.gen !== opts.gen)) return;
+    var el = document.createElement("div");
+    el.className = "fx-pop" + (opts.big ? " big" : "") + (opts.bonus ? " bonus" : "");
+    el.textContent = text;
+    if (opts.color) el.style.setProperty("--pop-color", opts.color);
+    var leftPct = (cell[1] + 0.5) / 9 * 100;
+    var baseTopPct = (cell[0] + 0.5) / 9 * 100;
+    baseTopPct = Math.max(14, Math.min(88, baseTopPct));
+    var dyPct = opts.offsetY ? (cell[0] >= 6 ? -Math.abs(opts.offsetY) : Math.abs(opts.offsetY)) / 5 : 0;
+    var topPct = Math.max(12, Math.min(90, baseTopPct + dyPct));
+    if (text.length >= 8) {
+      leftPct = Math.max(24, Math.min(76, leftPct));
+    } else {
+      leftPct = Math.max(14, Math.min(86, leftPct));
+    }
+    el.style.left = leftPct + "%";
+    el.style.top = topPct + "%";
+    fxLayer.appendChild(el);
+    setTimeout(function () { el.remove(); }, opts.big || opts.bonus ? 1500 : 1200);
+  };
+  if (opts.delayMs) setTimeout(spawn, opts.delayMs);
+  else spawn();
 }
 function fxBurst(cell, colorMain) {
   var colors = [colorMain, "#f5cf6b", "#ff9db0", "#8fd0ff", "#9be3b8"];
@@ -675,6 +933,8 @@ function setBanner(player, extraText) {
   }
   if (player.isHuman) {
     turnBanner.textContent = extraText || "あなたの ばんです。金をふってね。";
+  } else if (extraText) {
+    turnBanner.textContent = extraText;
   } else {
     turnBanner.innerHTML = "";
     var span = document.createElement("span");
@@ -691,7 +951,10 @@ function startGame() {
   piecesEl.innerHTML = "";
   fxLayer.innerHTML = "";
   resultOverlay.hidden = true;
-  game = { players: players, current: 0, over: false, busy: false, gen: generation, started: true };
+  game = {
+    players: players, current: 0, over: false, busy: false, gen: generation, started: true,
+    rankOrder: players.map(function (_, i) { return i; })
+  };
   document.body.classList.add("playing");
   renderGold(null, false);
   goldResult.textContent = "";
@@ -755,24 +1018,57 @@ async function playTurn(gen) {
 
     if (outcome.kind !== "normal") break; // おちた・かさなった: 進めず手番交代
 
+    var beforeRankings = computeRankings(g.players, ranks(), g.rankOrder);
+    var beforeRank = beforeRankings.rankByPlayer[g.current];
     var result = advanceState(player.state, outcome.points, ranks());
-    await animateMove(g, gen, player, result);
+    var extraInfo = resolveExtraRoll(outcome, result);
+
+    await animateMove(g, gen, player, result, extraInfo.exactCorner);
     if (!game || game.gen !== gen) return;
     player.state = result.state;
+    var afterRankings = computeRankings(g.players, ranks(), g.rankOrder);
+    var afterRank = afterRankings.rankByPlayer[g.current];
+    var climbed = afterRank < beforeRank;
+    g.rankOrder = afterRankings.order;
+
     renderPieces(g.players, g.current);
-    renderPlayerList(g.players, g.current);
+    renderPlayerList(g.players, g.current, {
+      animate: true,
+      upPlayers: climbed ? [g.current] : []
+    });
+
+    if (climbed) {
+      var cell = cellFor(player.state);
+      fxPop(cell, "ぬいた！ " + beforeRank + "位→" + afterRank + "位！", {
+        big: true, color: player.color.main, gen: gen
+      });
+      fxBurst(cell, player.color.main);
+      await sleep(850);
+      if (!game || game.gen !== gen) return;
+    } else if (extraInfo.exactCorner && !player.state.finished) {
+      await sleep(450);
+      if (!game || game.gen !== gen) return;
+    }
 
     if (player.state.finished) { finishGame(g, player); return; }
-    if (!outcome.extra) break;
+    if (!extraInfo.extra) break;
     // もう1回: 人間はボタンを押して、CPUは自動で続ける
+    var extraMsg = extraInfo.exactCorner
+      ? "ぴったり！ もう1回ふれるよ！"
+      : "裏がなかったから、もう1回ふれるよ！";
+    if (extraInfo.exactCorner && extraInfo.noBack) {
+      goldResult.textContent = "ぴったり！ もう1回ふれるよ！（裏なしと合わせて1回分）";
+    } else if (extraInfo.exactCorner) {
+      goldResult.textContent = "ぴったり！ もう1回ふれるよ！";
+    }
     if (player.isHuman) {
       g.busy = false;
       btnRoll.disabled = false;
-      setBanner(player, "裏がなかったから、もう1回ふれるよ！");
+      setBanner(player, extraMsg);
       return;
     }
-    setBanner(player);
-    await sleep(550);
+    setBanner(player, extraInfo.exactCorner ? player.name + "が ぴったり！ もう1回ふるよ！" : null);
+    await sleep(600);
     if (!game || game.gen !== gen) return;
   }
 
@@ -791,7 +1087,7 @@ async function playTurn(gen) {
 }
 
 // 駒を1マスずつアニメーションで進める
-async function animateMove(g, gen, player, result) {
+async function animateMove(g, gen, player, result, exactCorner) {
   var steps = result.cells.length;
   var stepMs = steps <= 8 ? 270 : steps <= 20 ? 175 : steps <= 50 ? 95 : 55;
   var eventByStep = {};
@@ -818,15 +1114,25 @@ async function animateMove(g, gen, player, result) {
     renderPieces(g.players, g.current);
     var ev = eventByStep[i + 1];
     if (ev && ev.type === "promote") {
-      fxPop(result.cells[i], "出世！ " + ranks()[ev.rankIdx] + "になった！");
+      fxPop(result.cells[i], "出世！ " + ranks()[ev.rankIdx] + "になった！", { gen: gen });
       fxBurst(result.cells[i], player.color.main);
-      renderPlayerList(g.players, g.current);
-      await sleep(Math.max(stepMs, 620));
+      if (exactCorner && i === steps - 1) {
+        fxPop(result.cells[i], "ぴったり！ もう1回ふれるよ！", {
+          bonus: true, offsetY: 45, delayMs: 260, gen: gen
+        });
+      }
+      renderPlayerList(g.players, g.current, { preserveOrder: true });
+      await sleep(Math.max(stepMs, exactCorner && i === steps - 1 ? 820 : 620));
     } else if (ev && ev.type === "enterDiag") {
-      fxPop(result.cells[i], "まん中をめざすよ！");
+      fxPop(result.cells[i], "まん中をめざすよ！", { gen: gen });
       fxBurst(result.cells[i], player.color.main);
-      renderPlayerList(g.players, g.current);
-      await sleep(Math.max(stepMs, 620));
+      if (exactCorner && i === steps - 1) {
+        fxPop(result.cells[i], "ぴったり！ もう1回ふれるよ！", {
+          bonus: true, offsetY: 45, delayMs: 260, gen: gen
+        });
+      }
+      renderPlayerList(g.players, g.current, { preserveOrder: true });
+      await sleep(Math.max(stepMs, exactCorner && i === steps - 1 ? 820 : 620));
     } else {
       await sleep(stepMs);
     }
@@ -840,35 +1146,33 @@ function finishGame(g, winner) {
   g.busy = false;
   btnRoll.disabled = true;
   var cell = cellFor(winner.state);
-  fxPop(cell, "あがり！");
+  fxPop(cell, "あがり！", { big: true, color: winner.color.main, gen: g.gen });
   fxBurst(cell, winner.color.main);
   fxBurst([4, 4], "#f5cf6b");
   setBanner(winner, winner.isHuman
     ? "あなたの あがり！ おめでとう！"
     : winner.name + "の あがり！");
-  var order = g.players.slice().sort(function (a, b) {
-    if (a === winner) return -1;
-    if (b === winner) return 1;
-    return progressOf(b.state, ranks()) - progressOf(a.state, ranks());
-  });
+  var finalRankings = computeRankings(g.players, ranks(), g.rankOrder);
+  g.rankOrder = finalRankings.order;
   $("resultTitle").textContent = winner.isHuman ? "あなたの あがり！" : winner.name + "の あがり！";
   $("resultText").textContent = winner.isHuman
     ? "まん中にぴったり止まったね。おめでとう！"
     : winner.name + "が先にまん中に止まったよ。";
   var list = $("rankingList");
   list.innerHTML = "";
-  order.forEach(function (p, i) {
+  finalRankings.entries.forEach(function (entry) {
+    var p = g.players[entry.playerIndex];
     var li = document.createElement("li");
     li.style.setProperty("--row-color", p.color.main);
     li.innerHTML = '<span></span><span class="chip" style="width:14px;height:14px;border-radius:50%;display:inline-block"></span><span class="who"></span><span class="detail" style="margin-left:auto;color:var(--ink-muted);font-size:.85rem"></span>';
-    li.children[0].textContent = (i + 1) + "位";
+    li.children[0].textContent = (entry.rank === 1 ? "👑" : "") + entry.rank + "位";
     li.children[1].style.background = p.color.main;
     li.children[2].textContent = p.name;
     li.children[3].textContent = ranks()[p.state.rankIdx] + (p === winner ? "・あがり" : "");
     list.appendChild(li);
   });
   renderPieces(g.players, -1);
-  renderPlayerList(g.players, -1);
+  renderPlayerList(g.players, -1, { animate: true });
   refreshSetup();
   setTimeout(function () {
     if (game === g && g.over) resultOverlay.hidden = false;
